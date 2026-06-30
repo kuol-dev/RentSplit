@@ -1,5 +1,3 @@
-import 'package:provider/provider.dart';
-import 'profile_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -7,17 +5,38 @@ import '../providers/house_provider.dart';
 import '../models/category.dart';
 import '../widgets/expense_card.dart';
 import '../widgets/month_picker.dart';
+import 'profile_screen.dart';
 import 'setup_screen.dart';
 import 'add_expense_screen.dart';
+import 'api_records_screen.dart';
+import 'reports_screen.dart';
+import 'student_registration_screen.dart';
 import 'settle_screen.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<HouseProvider>();
-    final expenses = provider.filteredExpenses.reversed.toList();
+    final expenses = provider
+        .searchFilteredExpenses(_searchQuery)
+        .reversed
+        .toList();
     final fmt = NumberFormat('#,##0.00', 'en_KE');
 
     return Scaffold(
@@ -53,6 +72,38 @@ class DashboardScreen extends StatelessWidget {
             ),
           ),
           IconButton(
+            icon: const Icon(Icons.cloud_outlined),
+            tooltip: 'API Records',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ApiRecordsScreen()),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.school),
+            tooltip: 'Students',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const StudentRegistrationScreen(),
+              ),
+            ),
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) {
+              if (value == 'reports') {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ReportsScreen()),
+                );
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'reports', child: Text('Reports')),
+            ],
+          ),
+          IconButton(
             icon: const Icon(Icons.people_outline),
             tooltip: 'Housemates',
             onPressed: () => Navigator.push(
@@ -72,6 +123,27 @@ class DashboardScreen extends StatelessWidget {
       ),
       body: Column(
         children: [
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Search expenses, categories, payer...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => setState(() {
+                          _searchQuery = '';
+                          _searchController.clear();
+                        }),
+                      ),
+              ),
+              onChanged: (value) => setState(() => _searchQuery = value),
+            ),
+          ),
           const SizedBox(height: 12),
           const MonthPickerBar(),
           const SizedBox(height: 8),
@@ -105,6 +177,12 @@ class DashboardScreen extends StatelessWidget {
                           return ExpenseCard(
                             expense: e,
                             payer: payer,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => AddExpenseScreen(expense: e),
+                              ),
+                            ),
                             onDelete: () =>
                                 _confirmDelete(context, provider, e.id),
                           );

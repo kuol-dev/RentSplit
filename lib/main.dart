@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
 import 'providers/house_provider.dart';
-import 'screens/welcome_screen.dart';
+import 'screens/login_screen.dart';
 import 'screens/dashboard_screen.dart';
 
 void main() async {
@@ -64,7 +64,7 @@ class RentSplitApp extends StatelessWidget {
         useMaterial3: true,
       ),
       themeMode: ThemeMode.system,
-      home: showWelcome ? const WelcomeScreen() : const DashboardScreen(),
+      home: showWelcome ? const LoginScreen() : const DashboardScreen(),
     );
   }
 }

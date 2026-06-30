@@ -9,9 +9,9 @@ class MonthPickerBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<HouseProvider>();
-    final months   = provider.availableMonths;
+    final months = provider.availableMonths;
     final selected = provider.selectedMonth;
-    final fmt      = DateFormat('MMM yyyy');
+    final fmt = DateFormat('MMM yyyy');
 
     if (months.isEmpty) return const SizedBox.shrink();
 
@@ -28,16 +28,15 @@ class MonthPickerBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: allMonths.length,
         itemBuilder: (_, i) {
-          final month      = allMonths[i];
-          final isSelected = month.year == selected.year &&
-              month.month == selected.month;
+          final month = allMonths[i];
+          final isSelected =
+              month.year == selected.year && month.month == selected.month;
           return GestureDetector(
             onTap: () => provider.setMonth(month),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               margin: const EdgeInsets.only(right: 8),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
                 color: isSelected
                     ? Theme.of(context).colorScheme.primary

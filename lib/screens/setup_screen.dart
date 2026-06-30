@@ -12,7 +12,10 @@ class SetupScreen extends StatefulWidget {
 
 class _SetupScreenState extends State<SetupScreen> {
   final _nameController = TextEditingController();
+  final _searchController = TextEditingController();
   int _selectedColor = 0xFF6C63FF;
+  String _searchQuery = '';
+  Housemate? _editingHousemate;
 
   final List<int> _colors = [
     0xFF6C63FF, // purple
@@ -32,10 +35,46 @@ class _SetupScreenState extends State<SetupScreen> {
     _nameController.clear();
   }
 
+  void _editHousemate(Housemate housemate) {
+    setState(() {
+      _editingHousemate = housemate;
+      _nameController.text = housemate.name;
+      _selectedColor = housemate.colorValue;
+    });
+  }
+
+  void _saveHousemate() {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) return;
+
+    if (_editingHousemate == null) {
+      context.read<HouseProvider>().addHousemate(name, _selectedColor);
+    } else {
+      context.read<HouseProvider>().updateHousemate(
+        id: _editingHousemate!.id,
+        name: name,
+        colorValue: _selectedColor,
+      );
+    }
+
+    _editingHousemate = null;
+    _nameController.clear();
+  }
+
+  void _cancelEdit() {
+    setState(() {
+      _editingHousemate = null;
+      _nameController.clear();
+      _selectedColor = 0xFF6C63FF;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<HouseProvider>();
-    final housemates = provider.housemates;
+    final housemates = provider.housemates
+        .where((h) => h.name.toLowerCase().contains(_searchQuery.toLowerCase()))
+        .toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -47,8 +86,20 @@ class _SetupScreenState extends State<SetupScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Add housemates',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            const Text(
+              'Add housemates',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 16),
+
+            TextField(
+              controller: _searchController,
+              decoration: const InputDecoration(
+                hintText: 'Search housemates',
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: (value) => setState(() => _searchQuery = value),
+            ),
             const SizedBox(height: 16),
 
             // Color picker
@@ -86,28 +137,39 @@ class _SetupScreenState extends State<SetupScreen> {
                       hintText: 'Housemate name',
                       border: OutlineInputBorder(),
                     ),
-                    onSubmitted: (_) => _addHousemate(),
+                    onSubmitted: (_) => _saveHousemate(),
                   ),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
-                  onPressed: _addHousemate,
-                  child: const Text('Add'),
+                  onPressed: _saveHousemate,
+                  child: Text(_editingHousemate == null ? 'Add' : 'Save'),
                 ),
+                if (_editingHousemate != null) ...[
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: _cancelEdit,
+                    child: const Text('Cancel'),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 24),
 
-            const Text('Housemates',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            const Text(
+              'Housemates',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 8),
 
             // Housemate list
             Expanded(
               child: housemates.isEmpty
                   ? const Center(
-                      child: Text('No housemates yet — add one above',
-                          style: TextStyle(color: Colors.grey)),
+                      child: Text(
+                        'No housemates yet — add one above',
+                        style: TextStyle(color: Colors.grey),
+                      ),
                     )
                   : ListView.builder(
                       itemCount: housemates.length,
@@ -122,11 +184,26 @@ class _SetupScreenState extends State<SetupScreen> {
                             ),
                           ),
                           title: Text(h.name),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline,
-                                color: Colors.red),
-                            onPressed: () =>
-                                context.read<HouseProvider>().deleteHousemate(h.id),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.edit,
+                                  color: Colors.blue,
+                                ),
+                                onPressed: () => _editHousemate(h),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: Colors.red,
+                                ),
+                                onPressed: () => context
+                                    .read<HouseProvider>()
+                                    .deleteHousemate(h.id),
+                              ),
+                            ],
                           ),
                         );
                       },

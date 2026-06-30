@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/house_provider.dart';
 import '../models/category.dart';
+import '../models/expense.dart';
 
 class AddExpenseScreen extends StatefulWidget {
-  const AddExpenseScreen({super.key});
+  final Expense? expense;
+
+  const AddExpenseScreen({super.key, this.expense});
 
   @override
   State<AddExpenseScreen> createState() => _AddExpenseScreenState();
@@ -12,10 +15,23 @@ class AddExpenseScreen extends StatefulWidget {
 
 class _AddExpenseScreenState extends State<AddExpenseScreen> {
   final _amountController = TextEditingController();
-  final _descController   = TextEditingController();
+  final _descController = TextEditingController();
   ExpenseCategory _category = ExpenseCategory.electricity;
   String? _payerId;
   List<String> _splitBetween = [];
+
+  @override
+  void initState() {
+    super.initState();
+    final expense = widget.expense;
+    if (expense != null) {
+      _category = ExpenseCategoryExt.fromString(expense.category);
+      _payerId = expense.payerId;
+      _splitBetween = List<String>.from(expense.splitBetween);
+      _amountController.text = expense.amount.toStringAsFixed(2);
+      _descController.text = expense.description;
+    }
+  }
 
   void _submit() {
     final amount = double.tryParse(_amountController.text.trim());
@@ -32,22 +48,34 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       return;
     }
 
-    context.read<HouseProvider>().addExpense(
-      payerId: _payerId!,
-      amount: amount,
-      category: _category,
-      description: _descController.text.trim().isEmpty
-          ? _category.label
-          : _descController.text.trim(),
-      splitBetween: _splitBetween,
-    );
+    final description = _descController.text.trim().isEmpty
+        ? _category.label
+        : _descController.text.trim();
+
+    if (widget.expense == null) {
+      context.read<HouseProvider>().addExpense(
+        payerId: _payerId!,
+        amount: amount,
+        category: _category,
+        description: description,
+        splitBetween: _splitBetween,
+      );
+    } else {
+      context.read<HouseProvider>().updateExpense(
+        id: widget.expense!.id,
+        payerId: _payerId,
+        amount: amount,
+        category: _category,
+        description: description,
+        splitBetween: _splitBetween,
+      );
+    }
 
     Navigator.pop(context);
   }
 
   void _showError(String msg) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(msg)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   @override
@@ -56,7 +84,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Expense'),
+        title: Text(widget.expense == null ? 'Add Expense' : 'Edit Expense'),
         backgroundColor: Theme.of(context).colorScheme.primaryContainer,
       ),
       body: SingleChildScrollView(
@@ -64,10 +92,11 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             // Category
-            const Text('Category',
-                style: TextStyle(fontWeight: FontWeight.w600)),
+            const Text(
+              'Category',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -83,8 +112,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             const SizedBox(height: 20),
 
             // Amount
-            const Text('Amount (KES)',
-                style: TextStyle(fontWeight: FontWeight.w600)),
+            const Text(
+              'Amount (KES)',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: _amountController,
@@ -98,8 +129,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             const SizedBox(height: 20),
 
             // Description
-            const Text('Description (optional)',
-                style: TextStyle(fontWeight: FontWeight.w600)),
+            const Text(
+              'Description (optional)',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: _descController,
@@ -111,12 +144,16 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             const SizedBox(height: 20),
 
             // Who paid
-            const Text('Who paid?',
-                style: TextStyle(fontWeight: FontWeight.w600)),
+            const Text(
+              'Who paid?',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 8),
             housemates.isEmpty
-                ? const Text('Add housemates first',
-                    style: TextStyle(color: Colors.grey))
+                ? const Text(
+                    'Add housemates first',
+                    style: TextStyle(color: Colors.grey),
+                  )
                 : Wrap(
                     spacing: 8,
                     children: housemates.map((h) {
@@ -124,9 +161,13 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                       return ChoiceChip(
                         avatar: CircleAvatar(
                           backgroundColor: Color(h.colorValue),
-                          child: Text(h.name[0],
-                              style:
-                                  const TextStyle(color: Colors.white, fontSize: 12)),
+                          child: Text(
+                            h.name[0],
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
+                          ),
                         ),
                         label: Text(h.name),
                         selected: selected,
@@ -137,12 +178,15 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             const SizedBox(height: 20),
 
             // Split between
-            const Text('Split between',
-                style: TextStyle(fontWeight: FontWeight.w600)),
+            const Text(
+              'Split between',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 4),
             TextButton(
-              onPressed: () => setState(() =>
-                  _splitBetween = housemates.map((h) => h.id).toList()),
+              onPressed: () => setState(
+                () => _splitBetween = housemates.map((h) => h.id).toList(),
+              ),
               child: const Text('Select all'),
             ),
             Wrap(
@@ -152,9 +196,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                 return FilterChip(
                   avatar: CircleAvatar(
                     backgroundColor: Color(h.colorValue),
-                    child: Text(h.name[0],
-                        style: const TextStyle(
-                            color: Colors.white, fontSize: 12)),
+                    child: Text(
+                      h.name[0],
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                    ),
                   ),
                   label: Text(h.name),
                   selected: selected,
@@ -176,9 +221,12 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               child: FilledButton(
                 onPressed: _submit,
                 style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16)),
-                child: const Text('Save Expense',
-                    style: TextStyle(fontSize: 16)),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                child: Text(
+                  widget.expense == null ? 'Save Expense' : 'Update Expense',
+                  style: const TextStyle(fontSize: 16),
+                ),
               ),
             ),
           ],

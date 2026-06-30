@@ -9,10 +9,10 @@ class SettleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final provider    = context.watch<HouseProvider>();
+    final provider = context.watch<HouseProvider>();
     final settlements = provider.filteredSettlements;
-    final fmt         = NumberFormat('#,##0.00', 'en_KE');
-    final scheme      = Theme.of(context).colorScheme;
+    final fmt = NumberFormat('#,##0.00', 'en_KE');
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -30,20 +30,21 @@ class SettleScreen extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text('✅',
-                            style: TextStyle(fontSize: 64)),
+                        const Text('✅', style: TextStyle(fontSize: 64)),
                         const SizedBox(height: 16),
-                        const Text('All settled!',
-                            style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold)),
+                        const Text(
+                          'All settled!',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         const SizedBox(height: 8),
                         Text(
                           provider.housemates.isEmpty
                               ? 'Add housemates to get started'
                               : 'Nobody owes anyone this month',
-                          style:
-                              const TextStyle(color: Colors.grey),
+                          style: const TextStyle(color: Colors.grey),
                         ),
                       ],
                     ),
@@ -51,12 +52,11 @@ class SettleScreen extends StatelessWidget {
                 : ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: settlements.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: 12),
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (_, i) {
-                      final s    = settlements[i];
+                      final s = settlements[i];
                       final from = provider.getHousemate(s['from']);
-                      final to   = provider.getHousemate(s['to']);
+                      final to = provider.getHousemate(s['to']);
 
                       return Container(
                         padding: const EdgeInsets.all(16),
@@ -72,9 +72,10 @@ class SettleScreen extends StatelessWidget {
                                   backgroundColor: from != null
                                       ? Color(from.colorValue)
                                       : Colors.grey,
-                                  child: Text(from?.name[0] ?? '?',
-                                      style: const TextStyle(
-                                          color: Colors.white)),
+                                  child: Text(
+                                    from?.name[0] ?? '?',
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -85,8 +86,9 @@ class SettleScreen extends StatelessWidget {
                                       Text(
                                         '${from?.name ?? 'Unknown'} → ${to?.name ?? 'Unknown'}',
                                         style: const TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 15),
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 15,
+                                        ),
                                       ),
                                       Text(
                                         'KES ${fmt.format(s['amount'])}',
@@ -103,9 +105,10 @@ class SettleScreen extends StatelessWidget {
                                   backgroundColor: to != null
                                       ? Color(to.colorValue)
                                       : Colors.grey,
-                                  child: Text(to?.name[0] ?? '?',
-                                      style: const TextStyle(
-                                          color: Colors.white)),
+                                  child: Text(
+                                    to?.name[0] ?? '?',
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
                                 ),
                               ],
                             ),
@@ -113,13 +116,16 @@ class SettleScreen extends StatelessWidget {
                             // Share button
                             OutlinedButton.icon(
                               onPressed: () => _shareSettlement(
-                                  context, from?.name, to?.name,
-                                  s['amount'], fmt),
+                                context,
+                                from?.name,
+                                to?.name,
+                                s['amount'],
+                                fmt,
+                              ),
                               icon: const Icon(Icons.share, size: 16),
                               label: const Text('Share payment request'),
                               style: OutlinedButton.styleFrom(
-                                minimumSize:
-                                    const Size(double.infinity, 36),
+                                minimumSize: const Size(double.infinity, 36),
                               ),
                             ),
                           ],
@@ -133,8 +139,13 @@ class SettleScreen extends StatelessWidget {
     );
   }
 
-  void _shareSettlement(BuildContext context, String? from, String? to,
-      double amount, NumberFormat fmt) {
+  void _shareSettlement(
+    BuildContext context,
+    String? from,
+    String? to,
+    double amount,
+    NumberFormat fmt,
+  ) {
     final msg =
         'Hey ${to ?? 'there'}! ${from ?? 'Someone'} needs to pay you '
         'KES ${fmt.format(amount)} to settle up this month. — via RentSplit';
@@ -147,9 +158,10 @@ class SettleScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Payment request',
-                style:
-                    TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              'Payment request',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
@@ -165,14 +177,17 @@ class SettleScreen extends StatelessWidget {
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                      content: Text(
-                          'Copy the message above and send via WhatsApp/SMS')),
+                    content: Text(
+                      'Copy the message above and send via WhatsApp/SMS',
+                    ),
+                  ),
                 );
               },
               icon: const Icon(Icons.copy),
               label: const Text('Got it'),
               style: FilledButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 48)),
+                minimumSize: const Size(double.infinity, 48),
+              ),
             ),
           ],
         ),
